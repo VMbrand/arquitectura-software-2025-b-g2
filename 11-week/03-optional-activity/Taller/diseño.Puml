@@ -1,0 +1,60 @@
+@startuml
+title FastTrack - Diagrama de Componentes (Microservicios)
+
+/' Users and Clients '/
+actor "Cliente Web/Móvil" as Client
+
+package "Frontend" {
+  [Web App (React)]
+  [Mobile App]
+}
+
+package "API Layer" {
+  [API Gateway]
+  [Auth Proxy]
+}
+
+package "Microservicios" {
+  [auth-service] as Auth
+  [shipments-service] as Shipments
+  [tracking-service] as Tracking
+  [notifications-service] as Notifications
+  [fleet-service] as Fleet
+  [admin-service] as Admin
+}
+
+package "Infra" {
+  [PostgreSQL] as PG
+  [PostGIS] as PostGIS
+  [Redis Cache] as Redis
+  [Message Broker (RabbitMQ/Kafka)] as Broker
+  [Object Storage (S3)] as S3
+  [Prometheus/Grafana] as Monitoring
+  [ELK / Logging] as Logging
+}
+
+Client --> [Web App (React)]
+Client --> [Mobile App]
+[Web App (React)] --> [API Gateway]
+[Mobile App] --> [API Gateway]
+[API Gateway] --> Auth
+[API Gateway] --> Shipments
+[API Gateway] --> Tracking
+[API Gateway] --> Fleet
+[API Gateway] --> Admin
+
+Auth --> PG
+Shipments --> PG
+Shipments --> Broker : "events: shipment.created/updated"
+Tracking --> Broker : "events: location.update"
+Tracking --> PostGIS : "store positions"
+Tracking --> Redis : "recent positions"
+Notifications --> Broker : "consume events -> send notifications"
+Fleet --> PG
+
+Monitoring --> Auth
+Monitoring --> Shipments
+Logging --> Auth
+Logging --> Tracking
+
+@enduml
